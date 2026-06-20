@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esti Mese Smiley</title>
+    <style>
+        /* Bézs háttér beállítása és a tartalom középre igazítása */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #F5F5DC; /* Bézs szín */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        /* A Smiley konténere - nagyjából 20 cm (kb. 750px a legtöbb kijelzőn, de a 400px egy jól kezelhető, szép nagy méret) */
+        #smiley {
+            width: 400px;
+            height: 400px;
+            background-color: #FFDE4D;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        #smiley:hover {
+            transform: scale(1.02);
+        }
+
+        /* Szemek */
+        .eye {
+            width: 45px;
+            height: 60px;
+            background-color: #333;
+            border-radius: 50%;
+            position: absolute;
+            top: 120px;
+        }
+
+        .eye.left { left: 110px; }
+        .eye.right { right: 110px; }
+
+        /* Száj alaphelyzetben (mosoly) */
+        #mouth {
+            width: 160px;
+            height: 80px;
+            border: 15px solid #333;
+            border-top: transparent;
+            border-left: transparent;
+            border-right: transparent;
+            border-radius: 0 0 100px 100px;
+            position: absolute;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: all 0.1s ease;
+        }
+
+        /* Animációs osztály, amit JS-ből kapcsolgatunk beszéd közben */
+        #mouth.talking {
+            animation: talk 0.3s infinite alternate;
+        }
+
+        @keyframes talk {
+            0% {
+                height: 40px;
+                border-radius: 0 0 100px 100px;
+            }
+            100% {
+                height: 90px;
+                width: 90px;
+                border: 15px solid #333;
+                border-radius: 50%;
+                background-color: #333; /* Olyan, mintha tátogna */
+            }
+        }
+
+        /* Felirat a gyerkőcöknek */
+        #instruction {
+            margin-top: 30px;
+            font-size: 24px;
+            color: #555;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="smiley" onclick="inditAMese()">
+        <div class="eye left"></div>
+        <div class="eye right"></div>
+        <div id="mouth"></div>
+    </div>
+
+    <div id="instruction">Kattints a smiley-ra a meséhez! 😊</div>
+
+    <script>
+        // Piroska és a farkas rövidített, esti meséhez ideális verziója
+        const meseSzoveg = `
+            Egyszer volt, hol nem volt, volt egyszer egy kedves kislány, akit mindenki csak Piroskának hívott, mert mindig egy szép piros főkötőt viselt. 
+            Egy nap az édesanyja megkérte, hogy vigyen egy kosár kalácsot és bort a beteg nagymamájának, aki az erdő szélén lakott.
+            Útközben Piroska találkozott a ravasz farkassal. A farkas megkérdezte, hová megy, és a jóhiszemű kislány mindent elmesélt neki. 
+            A farkas előre sietett a nagymama házához, és bekapta a szegény öregasszonyt. Amikor Piroska megérkezett, csodálkozott, hogy a nagymamája milyen furcsán néz ki. 
+            "Nagymama, miért olyan nagyok a füleid?" - kérdezte. "Hogy jobban halljalak!" - felelte a farkas. "És miért olyan nagyok a fogaid?" - "Hogy jobban megehesselek!" - ordította a farkas, és Piroskát is bekapta.
+            Szerencsére a ház mellett járt egy bátor vadász, aki meghallotta a horkolást. Be rontott a házba, felvágta a farkas hasát, és épségben kimentette Piroskát és a nagymamát. 
+            A farkas hasát kövekkel rakta meg, így az pórul járt. Piroska megfogadta, hogy legközelebb mindig szót fogad az anyukájának, és nem áll szóba idegenekkel az erdőben. Itt a vége, fuss el véle!
+        `;
+
+        let isSpeaking = false;
+        let utterance;
+
+        function inditAMese() {
+            const mouth = document.getElementById('mouth');
+            const instruction = document.getElementById('instruction');
+
+            // Ha már beszél, egy kattintásra leállítjuk (így lehet szüneteltetni)
+            if (isSpeaking) {
+                window.speechSynthesis.cancel();
+                mouth.classList.remove('talking');
+                instruction.innerText = "Kattints a smiley-ra a meséhez! 😊";
+                isSpeaking = false;
+                return;
+            }
+
+            // Új beszédobjektum létrehozása
+            utterance = new SpeechSynthesisUtterance(meseSzoveg);
+            
+            // Magyar nyelv beállítása
+            utterance.lang = 'hu-HU';
+            
+            // "Mesefigurás" hang elérése: kicsit magasabb hangszín (pitch) és picit lassabb tempó (rate)
+            utterance.pitch = 1.4;  // Alapértelmezett az 1. Max: 2. Minél magasabb, annál inkább "mókus/mesefigura" hangja lesz.
+            utterance.rate = 0.9;   // Kicsit lassabb felolvasás, hogy az esti meséhez megnyugtató legyen.
+
+            // Amikor elkezdődik a beszéd
+            utterance.onstart = function() {
+                isSpeaking = true;
+                mouth.classList.add('talking'); // Elindul a szájanimáció
+                instruction.innerText = "A smiley éppen mesél... 🤫";
+            };
+
+            // Amikor véget ér a mese
+            utterance.onend = function() {
+                isSpeaking = false;
+                mouth.classList.remove('talking'); // Megáll a szájanimáció
+                instruction.innerText = "Vége a mesének! Szép álmokat! 🌟";
+            };
+
+            // Ha hiba történne, állítsa le az animációt
+            utterance.onerror = function() {
+                isSpeaking = false;
+                mouth.classList.remove('talking');
+                instruction.innerText = "Kattints a smiley-ra a meséhez! 😊";
+            };
+
+            // Mese elindítása
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
